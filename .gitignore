@@ -1,0 +1,18 @@
+# OPNsense backups contain password hashes, keys, and other secrets
+config*.xml
+*.xml
+
+# Keys and secrets
+*.key
+*.pem
+*.p12
+*.conf
+.env
+
+# Virtual machines and installers
+*.iso
+*.bz2
+*.vdi
+*.vbox
+*.vbox-prev
+*.ova

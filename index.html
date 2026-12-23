@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Segmented network lab</title>
+<meta name="claude:search" content="Portfolio page for a home network security lab: an OPNsense firewall separating four zones. Visitors choose a source, destination and service in a firewall rule tester and watch which rule allows or blocks it. Also shows the zones, the rule reasoning, real screenshots, a troubleshooting story and current status. Steel grey, black and red control-room look.">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#16191c);--card:light-dark(#fff,#22272b);--ink:light-dark(#0c0e10,#f1f3f4);--soft:light-dark(#454d54,#b4bdc4);--line:light-dark(#aab3ba,#454d54);--red:light-dark(#c91a0e,#ff6a5b);--on:light-dark(#fff,#0c0e10)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;font-weight:600;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,52px);letter-spacing:-.02em;max-width:18ch}h2{font-size:clamp(26px,3.4vw,38px);letter-spacing:-.015em}h3{font-size:19px}
+p{margin:0;max-width:66ch}.soft{color:var(--soft)}a{color:inherit}
+.band{padding:clamp(32px,5vw,68px) max(5vw,16px)}.in{max-width:1180px;margin:auto}.white{background:var(--card)}
+.black{background:#0c0e10;color:#f1f3f4}.black .soft{color:#b4bdc4}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style></head><body>
+
+<style>
+nav{display:flex;flex-wrap:wrap;gap:4px 22px;align-items:center;margin-bottom:28px;font-size:15px}nav b{margin-right:auto}nav a{padding:10px 0;text-underline-offset:4px}
+.lead{margin:14px 0 26px;font-size:18px}
+.tool{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);background:var(--card);border-radius:6px;overflow:hidden}
+.map{background:#0c0e10;padding:18px;display:grid;place-items:center}.map svg{width:100%;max-width:520px;display:block}
+.map text{font:600 15px Inter,sans-serif;fill:#f1f3f4;text-anchor:middle}.map .s{font-weight:400;font-size:13px;fill:#b4bdc4}
+.map rect{fill:#22272b;stroke:#6b757d}.map .fw{fill:#f1f3f4;stroke:none}.map .fwt{fill:#0c0e10}.map line{stroke:#6b757d;stroke-width:2}
+.ctl{padding:22px;display:grid;gap:14px;align-content:start}
+.sel{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}.sel label{font-size:14px;font-weight:500;display:grid;gap:4px}
+select{font:16px Inter,sans-serif;height:44px;width:100%;padding:0 8px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink)}
+#res{padding:14px 16px;border-radius:4px;background:var(--ink);color:var(--card);min-height:92px}#res.no{background:var(--red);color:var(--on)}#res b{font:600 22px/1.2 "Inter Tight",Inter,sans-serif;display:block;margin-bottom:3px}
+#rl{list-style:none;margin:0;padding:0;font-size:15px}#rl li{display:flex;gap:10px;justify-content:space-between;padding:7px 10px;border-bottom:1px solid var(--line)}
+#rl .skip{color:var(--soft)}#rl .look{background:var(--bg)}#rl .hit{background:var(--ink);color:var(--card);font-weight:600}#rl .hit.no{background:var(--red);color:var(--on)}
+.pre{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.pre button{font:500 15px Inter,sans-serif;min-height:44px;padding:8px 14px;border:1px solid var(--ink);border-radius:4px;background:none;color:var(--ink);cursor:pointer}.pre button:hover{background:var(--ink);color:var(--card)}
+.note{font-size:14px;margin-top:12px}
+@media(max-width:820px){.tool{grid-template-columns:minmax(0,1fr)}.map{padding:12px}.ctl{padding:16px}}
+@media(max-width:480px){.sel{grid-template-columns:1fr 1fr}.sel label:last-child{grid-column:1/-1}}
+</style>
+<header class="band"><div class="in">
+<nav aria-label="Sections"><b>Bryan Edmonson</b><a href="#design">Design</a><a href="#rules">Rules</a><a href="#proof">Proof</a><a href="#fix">Problem solved</a><a href="#status">Status</a></nav>
+<h1>A small company network with a firewall in the middle</h1>
+<p class="lead">I'm building this lab as a cybersecurity master's student at NYU Tandon. Pick a connection and see whether my firewall policy lets it through, and which rule decides.</p>
+<div class="tool">
+<div class="map"><svg viewBox="0 0 380 296" role="img" aria-label="Map: the internet connects to the OPNsense firewall, which connects separately to Management, Users, DMZ and Servers">
+<line x1="190" y1="44" x2="190" y2="72"/><line x1="190" y1="120" x2="190" y2="256"/><line x1="170" y1="180" x2="210" y2="180"/><line x1="170" y1="256" x2="210" y2="256"/>
+<rect x="115" y="6" width="150" height="38" rx="4"/><text x="190" y="30">Internet</text>
+<rect class="fw" x="60" y="72" width="260" height="48" rx="4"/><text class="fwt" x="190" y="101">OPNsense firewall</text>
+<rect x="8" y="150" width="162" height="60" rx="4"/><text x="89" y="175">Management</text><text class="s" x="89" y="196">10.10.99.0/24</text>
+<rect x="210" y="150" width="162" height="60" rx="4"/><text x="291" y="175">Users</text><text class="s" x="291" y="196">10.10.10.0/24</text>
+<rect x="8" y="226" width="162" height="60" rx="4"/><text x="89" y="251">DMZ</text><text class="s" x="89" y="272">10.10.30.0/24</text>
+<rect x="210" y="226" width="162" height="60" rx="4"/><text x="291" y="251">Servers</text><text class="s" x="291" y="272">10.10.20.0/24</text>
+<g id="pk"><circle r="11" fill="#f1f3f4"/><path id="mk" fill="none" stroke="#0c0e10" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+</svg></div>
+<div class="ctl">
+<div class="sel"><label>From<select id="from"></select></label><label>To<select id="to"></select></label><label>Service<select id="svc"></select></label></div>
+<div id="res" aria-live="polite"></div>
+<ol id="rl"></ol>
+</div></div>
+<div class="pre" id="pre"></div>
+<p class="note soft">This is a simulation of the policy configured in my lab, not a live connection to it. The lab itself stays offline.</p>
+</div></header>
+
+<style>.zones{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 28px;margin-top:28px}.zones div{border-top:3px solid var(--ink);padding:14px 0 22px}.zones p{margin-top:8px}.zones small{display:block;font-size:14px;margin-top:10px;font-weight:600}.zones .soon{color:var(--soft);font-weight:400}
+@media(max-width:900px){.zones{grid-template-columns:1fr 1fr}}@media(max-width:480px){.zones{grid-template-columns:1fr}}</style>
+<section class="band white" id="design"><div class="in"><h2>Four zones, so one break-in doesn't spread</h2>
+<p style="margin-top:12px">Every zone has its own subnet, and the only path between them is the firewall. New zones start with no access at all, and each permission has to be added on purpose.</p>
+<div class="zones">
+<div><h3>Management</h3><p>The only place meant to control the firewall. Regular users have no reason to reach its admin page.</p><small>Admin workstation running</small></div>
+<div><h3>Users</h3><p>Everyday laptops. They get addresses by DHCP and can use the internet, but not the internal zones.</p><small>Test laptop running</small></div>
+<div><h3>DMZ</h3><p>For servers the public can reach. They're the likeliest to be attacked, so they sit apart from internal data.</p><small class="soon">Next: encrypted messenger server</small></div>
+<div><h3>Servers</h3><p>For databases and logs. Fixed addresses will let a rule name one exact machine instead of a whole zone.</p><small class="soon">Next: messenger database</small></div>
+</div></div></section>
+
+<style>.rt{width:100%;border-collapse:collapse;margin-top:26px}.rt th,.rt td{text-align:left;vertical-align:top;padding:13px 14px 13px 0;border-bottom:1px solid var(--line)}.rt th{font-size:14px;color:var(--soft);font-weight:500}.rt td:first-child{font-weight:600}.no2{color:var(--red);font-weight:600}
+.lim{display:grid;grid-template-columns:1fr 1fr;gap:20px 40px;margin-top:32px}.lim h3{margin-bottom:6px}
+@media(max-width:640px){.lim{grid-template-columns:1fr}.rt thead{display:none}.rt tr{display:block;padding:12px 0;border-bottom:1px solid var(--line)}.rt td{display:block;border:0;padding:2px 0}}</style>
+<section class="band" id="rules"><div class="in"><h2>Five rules for Users, in this order</h2>
+<p style="margin-top:12px">The first match decides, so the narrow permissions come first and the broad one comes last.</p>
+<table class="rt"><thead><tr><th>Rule</th><th>Action</th><th>Why it's there</th></tr></thead><tbody>
+<tr><td>DNS to the firewall, port 53</td><td>Allow</td><td>Laptops need to look up names. This sits above the rule that blocks the firewall itself.</td></tr>
+<tr><td>DMZ, port 443</td><td>Allow</td><td>Users can open the messenger over HTTPS and nothing else in the DMZ.</td></tr>
+<tr><td>The firewall, any port</td><td class="no2">Block</td><td>The firewall has an address in every zone. Blocking only the management address would leave the others open.</td></tr>
+<tr><td>10.10.0.0/16, any port</td><td class="no2">Block</td><td>One rule covers every internal zone.</td></tr>
+<tr><td>Anything else</td><td>Allow</td><td>Internet access. If this were first, it would let users into Servers too.</td></tr>
+</tbody></table>
+<div class="lim"><div><h3>What this design doesn't stop</h3><p>Two laptops in Users talk directly, without passing the firewall. An infected one could attack its neighbors, so real deployments also need host firewalls.</p></div>
+<div><h3>What still needs tightening</h3><p>Management keeps OPNsense's default "allow any" rule for now. I plan to narrow it to only what the admin workstation needs.</p></div></div>
+</div></section>
+
+<style>.shots{display:grid;grid-template-columns:1fr 1fr;gap:34px 28px;margin-top:28px}figure{margin:0}figure a{display:block;border-radius:4px;overflow:hidden;background:#fff}figure img{display:block;width:100%;height:auto}figure.w{grid-column:1/-1}figcaption{margin-top:10px;font-size:15px;max-width:66ch}@media(max-width:700px){.shots{grid-template-columns:minmax(0,1fr)}}</style>
+<section class="band black" id="proof"><div class="in"><h2>Screenshots from the running lab</h2>
+<div class="shots">
+<figure class="w"><img src="img/rules.png" alt="OPNsense rules page listing five USERS rules: allow DNS, allow messenger over HTTPS, block firewall admin access, block all other zones, allow internet"><figcaption>The Users policy in OPNsense 26.7, in the order it's checked.</figcaption></figure>
+<figure><img src="img/nics.png" alt="VirtualBox output showing NIC 1 on NAT and NICs 2 to 5 on internal networks mgmt, users, servers and dmz"><figcaption>Five virtual network cards: one to the internet, four to isolated networks. The fifth had to be added from the command line.</figcaption></figure>
+<figure><img src="img/dhcp.png" alt="DHCP ranges: LAN 10.10.99.100 to 199 and USERS 10.10.10.100 to 199"><figcaption>DHCP ranges for Management and Users.</figcaption></figure>
+</div></div></section>
+
+<style>.st{list-style:none;padding:0;margin:28px 0 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px}.st li{border-top:3px solid var(--ink);padding-top:12px}.st li:nth-child(3){border-color:var(--red)}.st h3{margin-bottom:6px}.two{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:32px;align-items:start}
+@media(max-width:900px){.st{grid-template-columns:1fr 1fr}}@media(max-width:560px){.st,.two{grid-template-columns:minmax(0,1fr)}}</style>
+<section class="band" id="fix"><div class="in"><h2>The laptop that couldn't get an address</h2>
+<ol class="st">
+<li><h3>Symptom</h3><p>The new laptop in Users was connected but had no IPv4 address.</p></li>
+<li><h3>Check</h3><p>I worked back from the laptop to the DHCP settings and the firewall's own interfaces.</p></li>
+<li><h3>Cause</h3><p>The Users interface had a name but no IP address, so the firewall couldn't serve DHCP there.</p></li>
+<li><h3>Fix</h3><p>I set 10.10.10.1/24 on the interface and applied it. The laptop then got its address.</p></li>
+</ol>
+<div class="two"><figure><img src="img/noip.png" alt="Terminal output of ip a showing enp0s3 up with no inet address"><figcaption>On the laptop: the link is up, but there's no IPv4 line.</figcaption></figure>
+<figure><img src="img/console.png" alt="OPNsense console showing DMZ, SERVERS and USERS with blank addresses"><figcaption>On the firewall: USERS, SERVERS and DMZ are blank.</figcaption></figure></div>
+</div></section>
+
+<style>.sg{display:grid;grid-template-columns:1fr 1fr 1fr;gap:28px;margin-top:26px}.sg ul{margin:10px 0 0;padding-left:20px}.sg li{margin-bottom:7px}@media(max-width:760px){.sg{grid-template-columns:minmax(0,1fr)}}footer{font-size:15px}</style>
+<section class="band white" id="status"><div class="in"><h2>Where the project stands</h2>
+<div class="sg">
+<div><h3>Working</h3><ul><li>OPNsense firewall with five interfaces</li><li>Admin workstation on its own network</li><li>DHCP for Management and Users</li><li>Internet access from the Users laptop</li></ul></div>
+<div><h3>Testing now</h3><ul><li>Users blocked from the firewall's admin page</li><li>Users blocked from the Management zone</li><li>Blocked attempts showing in the log</li></ul></div>
+<div><h3>Next</h3><ul><li>Messenger server and database, joined by one narrow rule</li><li>Suricata for intrusion detection</li><li>Attacks on my own lab, with what was caught and missed</li></ul></div>
+</div></div></section>
+<footer class="band"><div class="in">Built with OPNsense, VirtualBox and Ubuntu on one 16 GB Windows PC.</div></footer>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const Z={users:['Users',210,180],mgmt:['Management',170,180],dmz:['DMZ',170,256],servers:['Servers',210,256]};
+const T={internet:'Internet',fw:'The firewall',users:'Users',mgmt:'Management',dmz:'DMZ',servers:'Servers'};
+const V={https:'HTTPS (443)',dns:'DNS (53)',ssh:'SSH (22)',pg:'SQL (5432)',ping:'Ping'};
+const R={users:[
+ ['Allow DNS to the firewall',1,(d,s)=>d=='fw'&&s=='dns','Laptops may ask the firewall to look up names.'],
+ ['Allow DMZ on port 443',1,(d,s)=>d=='dmz'&&s=='https','Users may open the messenger over HTTPS.'],
+ ['Block the firewall itself',0,d=>d=='fw','Users have no reason to reach the firewall this way.'],
+ ['Block all internal zones',0,d=>d in Z,'The destination is inside 10.10.0.0/16.'],
+ ['Allow anything else',1,()=>1,'Nothing above matched, so this is ordinary internet traffic.']],
+ mgmt:[['Allow Management to anything',1,()=>1,'OPNsense\'s default rule, which I plan to narrow.']],dmz:[],servers:[]};
+const opt=(e,o)=>e.innerHTML=Object.entries(o).map(([k,v])=>`<option value="${k}">${Array.isArray(v)?v[0]:v}</option>`).join('');
+opt($('from'),Z);opt($('to'),T);opt($('svc'),V);
+const calm=matchMedia('(prefers-reduced-motion: reduce)');let run=0;
+const put=p=>$('pk').setAttribute('transform',`translate(${p})`);
+const dot=(c,m)=>{$('pk').firstElementChild.setAttribute('fill',c);$('mk').setAttribute('d',m);$('mk').setAttribute('stroke',c=='#f1f3f4'?'#0c0e10':'#fff')};
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const move=(a,b,id)=>new Promise(done=>{const ms=Math.max(140,(Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1]))*6),t0=performance.now();
+ const f=t=>{if(id!=run)return done();const k=Math.min(1,Math.max(0,(t-t0)/ms));put([a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k]);k<1?requestAnimationFrame(f):done()};f(t0)});
+async function go(anim){
+ const id=++run,f=$('from').value,d=$('to').value,s=$('svc').value,list=[...R[f],['No match: blocked by default',0,()=>1,`${Z[f][0]} has no rule that allows this, so the firewall drops it.`]];
+ const slow=anim&&!calm.matches,start=[Z[f][1],Z[f][2]],mid=[190,start[1]],gate=[190,137],res=$('res');
+ $('rl').innerHTML=list.map(r=>`<li><span>${r[0]}</span><span>${r[1]?'Allow':'Block'}</span></li>`).join('');
+ const li=[...$('rl').children];dot('#f1f3f4','');put(start);res.className='';
+ if(f==d){dot('#f1f3f4','M-5 0L-1 4L5 -4');res.innerHTML='<b>Never reaches the firewall</b>Machines in the same zone talk directly, so no firewall rule applies.';return}
+ const n=list.findIndex(r=>r[2](d,s)),hit=list[n];
+ if(slow){res.innerHTML='<b>Checking…</b>The firewall reads its rules from the top.';await move(start,mid,id);await move(mid,gate,id);
+  for(let i=0;i<=n;i++){if(id!=run)return;li[i].className='look';await wait(420);if(id!=run)return;li[i].className='skip'}}
+ if(id!=run)return;put(gate);li.forEach((e,i)=>e.className=i<n?'skip':i==n?'hit'+(hit[1]?'':' no'):'');
+ res.className=hit[1]?'':'no';res.innerHTML=`<b>${hit[1]?'Allowed':'Blocked'}</b>${hit[3]}`;
+ dot(hit[1]?'#f1f3f4':'#e8251a',hit[1]?'M-5 0L-1 4L5 -4':'M-4 -4L4 4M4 -4L-4 4');
+ if(hit[1]){const end=d=='internet'?[[190,58]]:d=='fw'?[[190,124]]:[[190,Z[d][2]],[Z[d][1],Z[d][2]]];let p=gate;for(const e of end){if(slow)await move(p,e,id);if(id!=run)return;put(e);p=e}}
+}
+const P=[['Laptop opens a website','users','internet','https'],['Laptop opens the messenger','users','dmz','https'],['Laptop opens the firewall page','users','fw','https'],['Hacked DMZ server reaches for a laptop','dmz','users','ssh'],['Laptop to laptop','users','users','ssh']];
+const set=(a,b,c)=>{$('from').value=a;$('to').value=b;$('svc').value=c};
+$('pre').innerHTML=P.map((p,i)=>`<button type="button" data-i="${i}">${p[0]}</button>`).join('');
+$('pre').onclick=e=>{const b=e.target.closest('button');if(b){set(...P[b.dataset.i].slice(1));go(1)}};
+for(const i of['from','to','svc'])$(i).onchange=()=>go(1);
+const hot=window.claude?.hot,boot=s=>{set(...(Array.isArray(s?.v)?s.v:['users','servers','pg']));go(0)};
+hot?.snapshot?.(()=>({v:['from','to','svc'].map(i=>$(i).value)}));
+boot(hot?.data);hot?.ready?.(s=>s?.v&&boot(s));
+}
+</script></body></html>
